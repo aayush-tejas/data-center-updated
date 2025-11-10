@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced DC/DR Designer | Vensysco Cloud</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/datacenter-redesigned.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Preloader video styles -->
+    <style>
+        /* Full-screen video preloader */
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+        }
+        .loading-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .loading-screen video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.35) 100%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 24px;
+            color: #fff;
+            pointer-events: none;
+        }
+        .loading-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            opacity: 0.95;
+        }
+        .loading-brand i { color: #00d1ff; }
+        #skip-intro {
+            pointer-events: auto;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 20px;
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        #skip-intro:hover {
+            background: rgba(255,255,255,0.18);
+            border-color: rgba(255,255,255,0.35);
+        }
+
+        /* Rounded video with animated progress border */
+        :root {
+            --progress-deg: 0deg;            /* updated by JS */
+            --border-thickness: 12px;
+            --radius: 22px;
+            --accent: #00d1ff;               /* progress color */
+            --track: rgba(255,255,255,0.10); /* remaining track */
+        }
+        .progress-wrap {
+            position: relative;
+            width: min(92vw, 1200px);
+            max-width: 1200px;
+            max-height: 80vh;
+            border-radius: var(--radius);
+            padding: var(--border-thickness);
+            background:
+                conic-gradient(var(--accent) var(--progress-deg), var(--track) 0);
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.06) inset,
+                0 12px 40px rgba(0,0,0,0.6);
+        }
+        .video-clip {
+            background: #000;
+            border-radius: calc(var(--radius) - var(--border-thickness));
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 16 / 9;           /* keeps a clean frame; video still covers */
+        }
+        .video-clip video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen (plays preloder.mp4, then fades out) -->
+    <div id="loading-screen" class="loading-screen">
+        <!-- CHANGED: wrapped video in a rounded, progress-bordered frame -->
+        <div id="video-frame" class="progress-wrap" aria-label="Loading video">
+            <div class="video-clip">
+                <video id="preloader-video" src="preloder.mp4" autoplay muted playsinline preload="auto"></video>
+            </div>
+        </div>
+
+        <div class="loading-overlay">
+            <div class="loading-brand">
+                <i class="fas fa-server"></i>
+                <span>Vensysco Cloud</span>
+            </div>
+            <button id="skip-intro" aria-label="Skip intro">Skip</button>
+        </div>
+    </div>    
+
+    <!-- Main Application -->
+    <div id="app" class="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="logo">
+                        <i class="fas fa-cube"></i>
+                        <span>DC/DR Designer</span>
+                    </div>
+                    <div class="project-info">
+                        <input type="text" id="project-name" placeholder="Untitled Project" class="project-name-input">
+                        <span class="project-status">Draft</span> 
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="currency-toggle-container">
+                        <label class="currency-toggle">
+                            <span class="currency-label">USD</span>
+                            <input type="checkbox" id="currency-toggle-input">
+                            <span class="currency-slider"></span>
+                            <span class="currency-label">INR</span>
+                        </label>
+                    </div>
+                    <button class="btn btn-outline" id="export-btn">
+                        <i class="fas fa-download"></i>
+                        Export
+                    </button>
+                    <button class="btn btn-primary" id="save-btn">
+                        <i class="fas fa-save"></i>
+                        Save Project
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Sidebar Configuration Panel -->
+            <aside class="config-panel">   
+                <div class="panel-header">
+                    <h2>Configuration</h2>
+                    <div class="panel-controls">
+                        <button class="btn-icon" id="reset-config">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button class="btn-icon" id="collapse-panel">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-content">
+                    <!-- Data Center Type -->
+                    <div class="config-section">
+                        <h3>Data Center Type</h3>
+                        <div class="type-selector">
+                            <div class="type-option active" data-type="hyperscale">
+                                <div class="type-icon">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                                <div class="type-info">
+                                    <h4>Hyperscale</h4>
+                                    <p>Enterprise-grade infrastructure</p>
+                                </div>
+                            </div>
+                            <div class="type-option" data-type="edge">
+                                <div class="type-icon">
+                                    <i class="fas fa-microchip"></i>
+                                </div>
+                                <div class="type-info">
+                                    <h4>Edge Computing</h4>
+                                    <p>Low-latency distributed</p>
+                                </div>
+                            </div>
+                            <div class="type-option" data-type="colocation">
+                                <div class="type-icon">
+                                    <i class="fas fa-layer-group"></i>
+                                </div>
+                                <div class="type-info">
+                                    <h4>Colocation</h4>
+                                    <p>Shared infrastructure</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Capacity Configuration -->
+                    <div class="config-section">
+                        <h3>Capacity & Power</h3>
+                        
+                        <div class="input-group">
+                            <label for="rack-count">Server Racks</label>
+                            <div class="input-with-unit">
+                                <input type="text" id="rack-count" value="24" class="text-input">
+                                <div class="input-unit">
+                                    <span id="rack-value">24</span>
+                                    <small>racks</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="iput-group">
+                            <label for="power-capacity">Power Capacity</label>
+                            <div class="input-with-unit">
+                                <input type="text" id="power-capacity" value="240" class="text-input">
+                                <div class="input-unit">
+                                    <span id="power-value">2.4</span>
+                                    <small>MW</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="density">Power Density</label>
+                            <div class="input-with-unit">
+                                <input type="text" id="density" value="15" class="text-input">
+                                <div class="input-unit">
+                                    <span id="density-value">15</span>
+                                    <small>kW/rack</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Infrastructure -->
+                    <div class="config-section">
+                        <h3>Infrastructure</h3>
+                        
+                        <div class="input-group">
+                            <label for="cooling-type">Cooling System</label>
+                            <select id="cooling-type" class="select">
+                                <option value="air">Air Cooling</option>
+                                <option value="liquid">Liquid Cooling</option>
+                                <option value="immersion">Immersion Cooling</option>
+                                <option value="hybrid">Hybrid System</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="redundancy">Redundancy Level</label>
+                            <select id="redundancy" class="select">
+                                <option value="n">N (Basic)</option>
+                                <option value="n+1">N+1 (Standard)</option>
+                                <option value="2n">2N (High)</option>
+                                <option value="2n+1">2N+1 (Critical)</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="tier-level">Tier Level</label>
+                            <select id="tier-level" class="select">
+                                <option value="1">Tier I (99.671%)</option>
+                                <option value="2">Tier II (99.741%)</option>
+                                <option value="3">Tier III (99.982%)</option>
+                                <option value="4">Tier IV (99.995%)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Features -->
+                    <div class="config-section">
+                        <h3>Advanced Features</h3>
+                        
+                        <div class="checkbox-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="ai-optimization">
+                                <span class="checkmark"></span>
+                                AI-Powered Optimization
+                            </label>
+                            
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="predictive-maintenance">
+                                <span class="checkmark"></span>
+                                Predictive Maintenance
+                            </label>
+                            
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="carbon-neutral">
+                                <span class="checkmark"></span>
+                                Carbon Neutral Operations
+                            </label>
+                            
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="edge-nodes">
+                                <span class="checkmark"></span>
+                                Edge Computing Nodes
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Disaster Recovery Configuration -->
+                    <div class="config-section">
+                        <h3>Disaster Recovery (DR)</h3>
+                        
+                        <div class="input-group">
+                            <label for="dr-enabled">Enable DR Site</label>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="dr-enabled" class="toggle-input">
+                                <label for="dr-enabled" class="toggle-label">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="dr-options" id="dr-options" style="display: none;">
+                            <div class="input-group">
+                                <label for="dr-location">DR Site Location</label>
+                                <select id="dr-location" class="select">
+                                    <option value="same-region">Same Region (50-100km)</option>
+                                    <option value="different-region">Different Region (500+ km)</option>
+                                    <option value="international">International</option>
+                                    <option value="multi-cloud">Multi-Cloud Provider</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="rpo-target">Recovery Point Objective (RPO)</label>
+                                <select id="rpo-target" class="select">
+                                    <option value="0">Near Zero Data Loss (Synchronous)</option>
+                                    <option value="5">5 Minutes</option>
+                                    <option value="15">15 Minutes</option>
+                                    <option value="60">1 Hour</option>
+                                    <option value="240">4 Hours</option>
+                                    <option value="1440">24 Hours</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="rto-target">Recovery Time Objective (RTO)</label>
+                                <select id="rto-target" class="select">
+                                    <option value="0">Instant Failover (Hot Standby)</option>
+                                    <option value="5">5 Minutes</option>
+                                    <option value="30">30 Minutes</option>
+                                    <option value="120">2 Hours</option>
+                                    <option value="480">8 Hours</option>
+                                    <option value="1440">24 Hours</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="dr-capacity">DR Site Capacity</label>
+                                <div class="slider-container">
+                                    <input type="range" id="dr-capacity" min="25" max="100" value="75" class="slider">
+                                    <div class="slider-value">
+                                        <span id="dr-capacity-value">75</span>
+                                        <small>% of primary</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="replication-type">Data Replication</label>
+                                <select id="replication-type" class="select">
+                                    <option value="synchronous">Synchronous (Zero data loss)</option>
+                                    <option value="asynchronous">Asynchronous (Minimal data loss)</option>
+                                    <option value="snapshot">Snapshot-based</option>
+                                    <option value="continuous">Continuous Data Protection</option>
+                                </select>
+                            </div>
+
+                            <div class="checkbox-group">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="automated-failover">
+                                    <span class="checkmark"></span>
+                                    Automated Failover
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="geographic-redundancy">
+                                    <span class="checkmark"></span>
+                                    Geographic Redundancy
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="backup-validation">
+                                    <span class="checkmark"></span>
+                                    Automated Backup Validation
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="disaster-simulation">
+                                    <span class="checkmark"></span>
+                                    Disaster Recovery Testing
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Visualization Area -->
+            <section class="visualization-area">
+                <!-- Toolbar -->
+                <div class="viz-toolbar">
+                    <div class="toolbar-left">
+                        <div class="view-switcher">
+                            <button class="view-btn active" data-view="3d">
+                                <i class="fas fa-cube"></i>
+                                3D View
+                            </button>
+                            <button class="view-btn" data-view="floorplan">
+                                <i class="fas fa-th"></i>
+                                Floor Plan
+                            </button>
+                            <button class="view-btn" data-view="dr-topology">
+                                <i class="fas fa-shield-alt"></i>
+                                DR Topology
+                            </button>
+                            <button class="view-btn" data-view="analytics">
+                                <i class="fas fa-chart-line"></i>
+                                Analytics
+                            </button>
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <div class="zoom-controls">
+                            <button class="btn-icon" id="zoom-out">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <span class="zoom-level">100%</span>
+                            <button class="btn-icon" id="zoom-in">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                        </div>
+                        <button class="btn-icon" id="fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3D Visualization -->
+                <div class="viz-container active" id="viz-3d">
+                    <div class="datacenter-3d-advanced">
+                        <div class="environment-controls">
+                            <div class="control-group">
+                                <label>Lighting</label>
+                                <input type="range" id="lighting" min="0" max="100" value="75" class="mini-slider">
+                            </div>
+                            <div class="control-group">
+                                <label>Rotation</label>
+                                <button class="btn-toggle" id="auto-rotate">
+                                    <i class="fas fa-sync"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 3D Scene -->
+                        <div class="scene-3d" id="scene-3d">
+                            <canvas id="webgl-canvas" class="webgl-canvas"></canvas>
+                            <div class="scene-overlay">
+                                <div class="scene-controls">
+                                    <h4>3D Controls</h4>
+                                    <div class="control-item">
+                                        <label>Rotation:</label>
+                                        <button id="auto-rotate">Toggle</button>
+                                        <span id="rotation-info">Auto</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Lighting:</label>
+                                        <input type="range" id="lighting" min="0" max="100" value="75">
+                                        <span>75%</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Racks:</label>
+                                        <input type="range" id="rack-count" min="4" max="48" value="24">
+                                        <span>24</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>CFD Streams:</label>
+                                        <input type="checkbox" id="toggle-cfd" checked>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Aisle Spacing:</label>
+                                        <input type="range" id="aisle-spacing" min="4" max="10" step="0.5" value="6">
+                                        <span id="aisle-spacing-value">6.0</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Containment Opacity:</label>
+                                        <input type="range" id="panel-opacity" min="0" max="0.5" step="0.05" value="0.15">
+                                        <span id="panel-opacity-value">0.15</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Cable Thickness:</label>
+                                        <input type="range" id="cable-thickness" min="0.01" max="0.08" step="0.005" value="0.03">
+                                        <span id="cable-thickness-value">0.03</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Cable Sag:</label>
+                                        <input type="range" id="cable-sag" min="0" max="2" step="0.1" value="1.0">
+                                        <span id="cable-sag-value">1.0</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Cable Glow Speed:</label>
+                                        <input type="range" id="cable-flow-speed" min="0" max="3" step="0.1" value="1.0">
+                                        <span id="cable-flow-speed-value">1.0×</span>
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Busway A:</label>
+                                        <input type="color" id="busway-color-a" value="#d83f1e">
+                                        <label style="margin-left:8px;">B:</label>
+                                        <input type="color" id="busway-color-b" value="#10b981">
+                                    </div>
+                                    <div class="control-item">
+                                        <label>Generator Ambience:</label>
+                                        <input type="checkbox" id="generator-audio">
+                                        Rotation
+                                        
+                                        
+                                    </div>
+                                </div>
+                                
+                                <div class="scene-info">
+                                    <div><strong>Environment:</strong> <span>Active</span></div>
+                                    <div><strong>Racks:</strong> <span id="info-racks">24</span></div>
+                                    <div><strong>Fans:</strong> <span id="info-fans">8</span></div>
+                                    <div><strong>Power Units:</strong> <span id="info-power">4</span></div>
+                                    <div><strong>Generator Load:</strong> <span id="generator-status">--</span></div>
+                                    <div><strong>Status:</strong> <span style="color: #0f0;">Online</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floor Plan View -->
+                <div class="viz-container" id="viz-floorplan">
+                    <div class="floorplan-advanced">
+                        <div class="floorplan-grid"></div>
+                        <div class="floorplan-controls">
+                            <div class="controls-left">
+                                <button class="btn btn-outline" id="toggle-redundancy-map">
+                                    <i class="fas fa-project-diagram"></i>
+                                    Redundancy Overlay
+                                </button>
+                                <span class="redundancy-label">Redundancy: <strong id="floorplan-redundancy-level">N</strong></span>
+                            </div>
+                            <div class="controls-right">
+                                <label class="layer-toggle"><input type="checkbox" id="layer-switches" checked> Switches</label>
+                                <label class="layer-toggle"><input type="checkbox" id="layer-generators" checked> Generators</label>
+                                <label class="layer-toggle"><input type="checkbox" id="layer-cooling" checked> Cooling</label>
+                            </div>
+                        </div>
+
+                        <div id="floorplan-racks"></div>
+                        <div id="floorplan-cooling"></div>
+                        <div id="floorplan-power"></div>
+                        <div id="floorplan-network"></div>
+                        <div id="floorplan-generators"></div>
+                        <div id="floorplan-redundancy"></div>
+
+                        <div id="floorplan-inspector" class="floorplan-inspector hidden" aria-live="polite">
+                            <div class="inspector-header">
+                                <h4 id="inspector-title">Equipment</h4>
+                                <button class="btn-icon" id="inspector-close" title="Close"><i class="fas fa-times"></i></button>
+                            </div>
+                            <div class="inspector-content" id="inspector-content">
+                                <!-- filled by JS -->
+                            </div>
+                        </div>
+                        <div class="floorplan-legend">
+                            <div class="legend-item">
+                                <span class="legend-color rack"></span>
+                                Server Racks
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color cooling"></span>
+                                Cooling Units
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color power"></span>
+                                Power Distribution
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background:var(--success-500);"></span>
+                                Redundant (Spare)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DR Topology View -->
+                <div class="viz-container" id="viz-dr-topology">
+                    <div class="dr-topology-view">
+                        <div class="dr-header">
+                            <h3>Disaster Recovery Architecture</h3>
+                            <div class="dr-status">
+                                <div class="status-indicator" id="dr-health-status">
+                                    <span class="status-dot healthy"></span>
+                                    <span>DR Health: Optimal</span>
+                                </div>
+                                <div class="dr-controls">
+                                    <button class="btn btn-outline" id="test-failover">
+                                        <i class="fas fa-play"></i>
+                                        Test Failover
+                                    </button>
+                                    <button class="btn btn-warning" id="initiate-failover">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        Initiate Failover
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="dr-topology-content">
+                            <!-- Primary Site -->
+                            <div class="dr-site primary-site" id="primary-site">
+                                <div class="site-header">
+                                    <div class="site-title">
+                                        <i class="fas fa-building"></i>
+                                        <h4>Primary Data Center</h4>
+                                        <span class="site-status active">Active</span>
+                                    </div>
+                                    <div class="site-location">New York, NY</div>
+                                </div>
+                                <div class="site-visualization" id="primary-visualization">
+                                    <!-- Will be populated by JavaScript -->
+                                </div>
+                                <div class="site-metrics">
+                                    <div class="metric">
+                                        <span>Workload:</span>
+                                        <span id="primary-workload">100%</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span>Health:</span>
+                                        <span class="healthy">Optimal</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Replication Flow -->
+                            <div class="replication-flow" id="replication-flow">
+                                <div class="flow-line">
+                                    <div class="flow-animation"></div>
+                                </div>
+                                <div class="flow-info">
+                                    <div class="flow-type" id="flow-type">Synchronous Replication</div>
+                                    <div class="flow-metrics">
+                                        <span>RPO: <strong id="current-rpo">0 min</strong></span>
+                                        <span>RTO: <strong id="current-rto">5 min</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- DR Site -->
+                            <div class="dr-site dr-site-secondary" id="dr-site">
+                                <div class="site-header">
+                                    <div class="site-title">
+                                        <i class="fas fa-shield-alt"></i>
+                                        <h4>DR Site</h4>
+                                        <span class="site-status standby">Standby</span>
+                                    </div>
+                                    <div class="site-location" id="dr-location-display">Chicago, IL</div>
+                                </div>
+                                <div class="site-visualization" id="dr-visualization">
+                                    <!-- Will be populated by JavaScript -->
+                                </div>
+                                <div class="site-metrics">
+                                    <div class="metric">
+                                        <span>Capacity:</span>
+                                        <span id="dr-capacity-display">75%</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span>Status:</span>
+                                        <span class="standby">Ready</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DR Statistics -->
+                        <div class="dr-statistics">
+                            <div class="stat-card">  
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="last-backup">2 min ago</div>
+                                    <div class="stat-label">Last Backup</div>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-sync"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="replication-lag">< 1 sec</1></div>
+                                    <div class="stat-label">Replication Lag</div>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="success-rate">99.99%</div>
+                                    <div class="stat-label">Success Rate</div>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-globe"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="distance">850 km</div>
+                                    <div class="stat-label">Geographic Distance</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics View -->
+                <div class="viz-container" id="viz-analytics">
+                    <div class="analytics-dashboard">
+                        <div class="analytics-grid">
+                            <!-- Optimization Card -->
+                            <div class="metric-card" id="opt-card">
+                                <div class="metric-header">
+                                    <h4>Optimization Impact</h4>
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                                <div class="opt-stats">
+                                    <div class="opt-row"><label>Annual Energy</label><div><span id="opt-delta-kwh">-</span> kWh/yr</div></div>
+                                    <div class="opt-row"><label>Energy Cost</label><div><span id="opt-delta-usd">-</span> $/yr</div></div>
+                                    <div class="opt-row"><label>Carbon</label><div><span id="opt-delta-co2">-</span> tCO₂/yr</div></div>
+                                    <div class="opt-row"><label>Simple Payback</label><div><span id="opt-payback">-</span></div></div>
+                                </div>
+                                <small class="muted">Baseline vs AI-Optimized</small>
+                            </div>
+
+                            <!-- Rack Load Heatmap -->
+                            <div class="metric-card" id="load-card">
+                                <div class="metric-header">
+                                    <h4>Rack Load Distribution</h4>
+                                    <i class="fas fa-th"></i>
+                                </div>
+                                <div id="rack-heatmap" class="heatmap"></div>
+                                <div class="heatmap-legend">
+                                    <span>Low</span>
+                                    <div class="legend-bar"><i></i></div>
+                                    <span>High</span>
+                                </div>
+                            </div>
+
+                            <!-- Provisioned vs Actual Power -->
+                            <div class="metric-card" id="power-card">
+                                <div class="metric-header">
+                                    <h4>Power Provisioning</h4>
+                                    <i class="fas fa-plug"></i>
+                                </div>
+                                <div class="power-bars">
+                                    <div class="bar"><label>Actual</label><div class="bar-fill actual" id="bar-actual"><span id="bar-actual-label">-</span></div></div>
+                                    <div class="bar"><label>Provisioned</label><div class="bar-fill provisioned" id="bar-provisioned"><span id="bar-provisioned-label">-</span></div></div>
+                                </div>
+                                <small class="muted">Shows redundancy overhead (N/N+1/2N)</small>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <h4>Power Efficiency</h4>
+                                    <i class="fas fa-bolt"></i>
+                                </div>
+                                <div class="metric-value">
+                                    <span id="pue-value">1.25</span>
+                                    <small>PUE</small>
+                                </div>
+                                <div class="metric-chart" id="pue-chart"></div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <h4>Cooling Efficiency</h4>
+                                    <i class="fas fa-snowflake"></i>
+                                </div>
+                                <div class="metric-value">
+                                    <span id="cooling-efficiency">94.2</span>
+                                    <small>%</small>
+                                </div>
+                                <div class="metric-chart" id="cooling-chart"></div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <h4>Capacity Utilization</h4>
+                                    <i class="fas fa-server"></i>
+                                </div>
+                                <div class="metric-value">
+                                    <span id="utilization">78.5</span>
+                                    <small>%</small>
+                                </div>
+                                <div class="metric-chart" id="utilization-chart"></div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <h4>Carbon Footprint</h4>
+                                    <i class="fas fa-leaf"></i>
+                                </div>
+                                <div class="metric-value">
+                                    <span id="carbon-footprint">0.42</span>
+                                    <small>tons CO₂/day</small>
+                                </div>
+                                <div class="metric-chart" id="carbon-chart"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <div class="status-left">
+                <div class="status-item">
+                    <i class="fas fa-server"></i>
+                    <span id="status-racks">24 Racks</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-bolt"></i>
+                    <span id="status-power">2.4 MW</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-thermometer-half"></i>
+                    <span id="status-cooling">Optimal</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span id="status-dr">DR Ready</span>
+                </div>
+            </div>
+            <div class="status-right">
+                <div class="status-item">
+                    <span>Est. Cost: </span>
+                    <span id="status-cost">$2.4M</span>
+                </div>
+                <div class="status-item">
+                    <span>Footprint: </span>
+                    <span id="status-footprint">2,400 sq ft</span>
+                </div>
+                <div class="status-item">
+                    <span>RPO/RTO: </span>
+                    <span id="status-rpo-rto">0min/5min</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Preloader control -->
+    <script>
+        (function () {
+            const loading = document.getElementById('loading-screen');
+            const video = document.getElementById('preloader-video');
+            const skip = document.getElementById('skip-intro');
+            const frame = document.getElementById('video-frame');
+
+            const minDuration = 1500;   // ensure at least this long (ms)
+            const maxWait = 12000;      // hard timeout (ms)
+            const start = performance.now();
+
+            function setProgress(p) {
+                // clamp 0..1 and convert to degrees
+                const deg = Math.max(0, Math.min(1, p)) * 360;
+                if (frame) frame.style.setProperty('--progress-deg', deg + 'deg');
+            }
+
+            function finish() {
+                setProgress(1);
+                const elapsed = performance.now() - start;
+                const delay = Math.max(0, minDuration - elapsed);
+                setTimeout(() => {
+                    loading.classList.add('fade-out');
+                    loading.addEventListener('transitionend', () => loading.remove(), { once: true });
+                }, delay);
+            }
+
+            if (video) {
+                video.muted = true;
+                video.playsInline = true;
+                const p = video.play();
+                if (p && p.catch) p.catch(() => { /* Autoplay blocked; user can click Skip */ });
+
+                video.addEventListener('loadedmetadata', () => setProgress(0));
+                video.addEventListener('timeupdate', () => {
+                    if (isFinite(video.duration) && video.duration > 0) {
+                        setProgress(video.currentTime / video.duration);
+                    }
+                });
+                video.addEventListener('ended', finish);
+                video.addEventListener('error', finish);
+            } else {
+                finish();
+            }
+
+            if (skip) skip.addEventListener('click', finish);
+
+            // Fallback timeout
+            setTimeout(finish, maxWait);
+        })();
+    </script>
+
+    <!-- JavaScript -->
+    <script src="js/math-engine.js"></script>
+    <script src="js/datacenter-redesigned.js"></script>
+    <script src="js/datacenter-3d-webgl.js?v=2"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

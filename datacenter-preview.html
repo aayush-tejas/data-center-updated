@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Center 3D Preview | Vensysco Cloud</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/preview-theme.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+</head>
+<body>
+    <!-- Hero Section with 3D Background -->
+    <div class="preview-container">
+        <!-- Animated 3D Canvas Background -->
+        <div class="canvas-backdrop" id="preview-scene-3d">
+            <canvas id="preview-canvas"></canvas>
+        </div>
+
+        <!-- Gradient Overlay for Better Text Contrast -->
+        <div class="gradient-overlay"></div>
+
+        <!-- Navigation Bar -->
+        <nav class="preview-nav">
+            <div class="nav-content">
+                <div class="brand">
+                    <i class="fas fa-cube brand-icon"></i>
+                    <span class="brand-text">Vensysco Cloud</span>
+                    <span class="brand-badge">3D Preview</span>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn-ghost" id="tour-btn">
+                        <i class="fas fa-play-circle"></i>
+                        <span>Take a Tour</span>
+                    </button>
+                    <button class="btn-primary" id="login-btn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Sign In</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Content -->
+        <div class="hero-content">
+            <div class="hero-text">
+                <div class="hero-badge">
+                    <i class="fas fa-bolt"></i>
+                    <span>Next-Gen Infrastructure</span>
+                </div>
+                <h1 class="hero-title">
+                    Experience the Future of
+                    <span class="gradient-text">Data Centers</span>
+                </h1>
+                <p class="hero-description">
+                    Immerse yourself in our state-of-the-art 3D visualization platform. 
+                    Design, monitor, and optimize hyperscale infrastructure with unprecedented clarity.
+                </p>
+                <div class="hero-actions">
+                    <button class="btn-cta" id="get-started-btn">
+                        <span>Get Started Free</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="btn-outline" id="watch-demo-btn">
+                        <i class="fas fa-video"></i>
+                        <span>Watch Demo</span>
+                    </button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-racks">24</div>
+                        <div class="stat-label">Server Racks</div>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-power">2.4 MW</div>
+                        <div class="stat-label">Power Capacity</div>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-cooling">8</div>
+                        <div class="stat-label">Cooling Units</div>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <div class="stat-value">99.99%</div>
+                        <div class="stat-label">Uptime SLA</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Pills -->
+        <div class="feature-pills">
+            <div class="pill" data-feature="realtime">
+                <i class="fas fa-bolt-lightning"></i>
+                <span>Real-time Monitoring</span>
+            </div>
+            <div class="pill" data-feature="3d">
+                <i class="fas fa-cube"></i>
+                <span>3D Visualization</span>
+            </div>
+            <div class="pill" data-feature="ai">
+                <i class="fas fa-brain"></i>
+                <span>AI-Powered Insights</span>
+            </div>
+            <div class="pill" data-feature="scale">
+                <i class="fas fa-layer-group"></i>
+                <span>Hyperscale Ready</span>
+            </div>
+        </div>
+
+        <!-- Control Panel (Bottom Right) -->
+        <div class="control-panel">
+            <div class="control-header">
+                <i class="fas fa-sliders"></i>
+                <span>Scene Controls</span>
+            </div>
+            <div class="control-item">
+                <label>
+                    <i class="fas fa-sync"></i>
+                    Auto Rotate
+                </label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="auto-rotate" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="control-item">
+                <label>
+                    <i class="fas fa-lightbulb"></i>
+                    Lighting
+                </label>
+                <input type="range" id="lighting" min="0" max="100" value="75" class="range-slider">
+                <span class="range-value">75%</span>
+            </div>
+            <div class="control-item">
+                <label>
+                    <i class="fas fa-wind"></i>
+                    Airflow (CFD)
+                </label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="toggle-cfd" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="control-item">
+                <label>
+                    <i class="fas fa-volume-up"></i>
+                    Ambient Sound
+                </label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="generator-audio">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Info Card (Bottom Left) -->
+        <div class="info-card">
+            <div class="info-header">
+                <div class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span>Live Demo</span>
+                </div>
+                <div class="info-badge">Interactive</div>
+            </div>
+            <div class="info-stats">
+                <div class="info-stat">
+                    <i class="fas fa-server"></i>
+                    <div>
+                        <div class="info-stat-value" id="info-racks">24</div>
+                        <div class="info-stat-label">Racks</div>
+                    </div>
+                </div>
+                <div class="info-stat">
+                    <i class="fas fa-fan"></i>
+                    <div>
+                        <div class="info-stat-value" id="info-fans">8</div>
+                        <div class="info-stat-label">Fans</div>
+                    </div>
+                </div>
+                <div class="info-stat">
+                    <i class="fas fa-plug"></i>
+                    <div>
+                        <div class="info-stat-value" id="info-power">4</div>
+                        <div class="info-stat-label">PDUs</div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-footer">
+                <i class="fas fa-info-circle"></i>
+                <span>Drag to rotate • Scroll to zoom</span>
+            </div>
+        </div>
+
+        <!-- Floating Particles Effect -->
+        <div class="particles-layer" id="particles"></div>
+
+        <!-- Scroll Indicator -->
+        <div class="scroll-indicator">
+            <div class="scroll-icon">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <span>Scroll to explore</span>
+        </div>
+    </div>
+
+    <!-- Feature Section -->
+    <section class="features-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Powerful Features for Modern Infrastructure</h2>
+                <p class="section-subtitle">Everything you need to design, monitor, and optimize your data center</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                    <h3>3D Visualization</h3>
+                    <p>Explore your infrastructure in stunning 3D with real-time rendering and physics-based animations.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>Live Analytics</h3>
+                    <p>Monitor power, cooling, and capacity metrics in real-time with AI-powered insights.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Power Management</h3>
+                    <p>Optimize energy consumption with intelligent load balancing and predictive analytics.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-wind"></i>
+                    </div>
+                    <h3>CFD Simulation</h3>
+                    <p>Visualize airflow patterns and thermal distribution with computational fluid dynamics.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>Redundancy Planning</h3>
+                    <p>Design N+1, 2N, and 2N+1 redundancy configurations for maximum uptime.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-cloud"></i>
+                    </div>
+                    <h3>Cloud Integration</h3>
+                    <p>Seamlessly connect with AWS, Azure, and GCP for hybrid infrastructure management.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-content">
+                <h2>Ready to Transform Your Infrastructure?</h2>
+                <p>Join thousands of enterprises optimizing their data centers with Vensysco Cloud</p>
+                <div class="cta-actions">
+                    <button class="btn-cta-large">
+                        <span>Start Free Trial</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="btn-outline-large">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Schedule Demo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="preview-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <i class="fas fa-cube"></i>
+                    <span>Vensysco Cloud</span>
+                </div>
+                <div class="footer-links">
+                    <a href="#">About</a>
+                    <a href="#">Features</a>
+                    <a href="#">Pricing</a>
+                    <a href="#">Contact</a>
+                    <a href="#">Documentation</a>
+                </div>
+                <div class="footer-social">
+                    <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                    <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                    <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 Vensysco Cloud. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/preview-controller.js"></script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+/* Enhanced 3D Data Center Styles for Anime.js */
+
+.datacenter-3d {
+  transform-style: preserve-3d;
+  perspective: 1200px;
+  perspective-origin: center center;
+}
+
+.server-rack.enhanced-3d {
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  cursor: pointer;
+}
+
+.server-rack.enhanced-3d:hover {
+  filter: brightness(1.2) !important;
+}
+
+.cooling-unit.enhanced-3d {
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.rack-structure {
+  transform-style: preserve-3d;
+}
+
+.rack-front {
+  transform-style: preserve-3d;
+}
+
+.server-slot {
+  will-change: box-shadow, background;
+  transition: all 0.3s ease;
+}
+
+.server-slot:nth-child(odd) {
+  animation-delay: 0.2s;
+}
+
+.server-slot:nth-child(even) {
+  animation-delay: 0.4s;
+}
+
+.cooling-unit.standard {
+  --cooling-color: #4a90e2;
+}
+
+.cooling-unit.liquid {
+  --cooling-color: #00bcd4;
+}
+
+.cooling-unit.hybrid {
+  --cooling-color: #9c27b0;
+}
+
+.cooling-structure {
+  transform-style: preserve-3d;
+}
+
+/* Enhanced particles */
+.anime-particle {
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.heat-particle {
+  will-change: transform, opacity, scale;
+  filter: blur(0.5px);
+}
+
+.mist-particle {
+  will-change: transform, opacity, scale;
+  filter: blur(1px);
+}
+
+/* 3D Preview enhancements */
+.preview-3d {
+  position: relative;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.datacenter-floor {
+  background: 
+    radial-gradient(circle at 30% 30%, rgba(216, 63, 30, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 70% 70%, rgba(74, 144, 226, 0.1) 0%, transparent 50%),
+    linear-gradient(45deg, #f8f9fa 25%, transparent 25%),
+    linear-gradient(-45deg, #f8f9fa 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f8f9fa 75%),
+    linear-gradient(-45deg, transparent 75%, #f8f9fa 75%);
+  background-size: 40px 40px, 40px 40px, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+  background-position: 0 0, 40px 40px, 0 0, 0 10px, 10px -10px, -10px 0px;
+  transform: rotateX(60deg) translateZ(-50px);
+  transform-style: preserve-3d;
+}
+
+/* Enhanced rack animations */
+@keyframes rackPowerFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.server-rack.enhanced-3d .server-slot {
+  background-size: 200% 100%;
+  animation: rackPowerFlow 3s linear infinite;
+}
+
+/* Enhanced cooling animations */
+@keyframes coolingFlow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 0% 100%;
+  }
+}
+
+.cooling-unit.liquid .cooling-structure div[style*="linear-gradient(180deg"] {
+  background-size: 100% 200%;
+  animation: coolingFlow 2s linear infinite;
+}
+
+/* Fan rotation */
+@keyframes fanSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cooling-unit.standard .cooling-structure div[style*="border-radius: 50%"],
+.cooling-unit.hybrid .cooling-structure div[style*="border-radius: 50%"] {
+  animation: fanSpin 2s linear infinite;
+}
+
+/* Glow effects for different states */
+.server-rack.enhanced-3d.high-load {
+  filter: drop-shadow(0 0 15px rgba(216, 63, 30, 0.8));
+}
+
+.server-rack.enhanced-3d.normal-load {
+  filter: drop-shadow(0 0 10px rgba(216, 63, 30, 0.5));
+}
+
+.server-rack.enhanced-3d.low-load {
+  filter: drop-shadow(0 0 5px rgba(216, 63, 30, 0.3));
+}
+
+.cooling-unit.enhanced-3d.active {
+  filter: drop-shadow(0 0 15px var(--cooling-color));
+}
+
+/* Environmental effects */
+.preview-3d.heat-mode {
+  background: radial-gradient(ellipse at center, rgba(255, 87, 34, 0.1) 0%, transparent 70%);
+}
+
+.preview-3d.cooling-mode {
+  background: radial-gradient(ellipse at center, rgba(0, 188, 212, 0.1) 0%, transparent 70%);
+}
+
+/* Interactive hover states */
+.server-rack.enhanced-3d:hover .rack-structure {
+  transform: translateZ(5px);
+}
+
+.cooling-unit.enhanced-3d:hover {
+  transform: translateZ(5px) scale(1.05);
+}
+
+/* Selection states */
+.server-rack.enhanced-3d.selected {
+  animation: selectedRackPulse 2s ease-in-out infinite;
+}
+
+@keyframes selectedRackPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(216, 63, 30, 0.5));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 20px rgba(216, 63, 30, 1));
+    transform: scale(1.02);
+  }
+}
+
+.cooling-unit.enhanced-3d.selected {
+  animation: selectedCoolingPulse 2s ease-in-out infinite;
+}
+
+@keyframes selectedCoolingPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px var(--cooling-color));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 20px var(--cooling-color));
+    transform: scale(1.02);
+  }
+}
+
+/* Configuration-based animations */
+.datacenter-3d.modular-config {
+  animation: modularBreathe 4s ease-in-out infinite;
+}
+
+@keyframes modularBreathe {
+  0%, 100% {
+    transform: rotateY(0deg) scale(1);
+  }
+  50% {
+    transform: rotateY(1deg) scale(1.01);
+  }
+}
+
+.datacenter-3d.traditional-config {
+  animation: traditionalStable 6s ease-in-out infinite;
+}
+
+@keyframes traditionalStable {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.05);
+  }
+}
+
+/* Enhanced transitions */
+.tab-content.active .preview-3d {
+  animation: previewFadeIn 0.8s ease-out;
+}
+
+@keyframes previewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) rotateX(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+  }
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+  .datacenter-3d {
+    perspective: 800px;
+  }
+  
+  .server-rack.enhanced-3d,
+  .cooling-unit.enhanced-3d {
+    transform-style: flat;
+  }
+  
+  .heat-particle,
+  .mist-particle {
+    display: none;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .server-rack.enhanced-3d,
+  .cooling-unit.enhanced-3d,
+  .anime-particle,
+  .heat-particle,
+  .mist-particle {
+    animation: none !important;
+  }
+  
+  .datacenter-3d {
+    animation: none !important;
+  }
+}
+
+/* Performance optimizations */
+.server-rack.enhanced-3d,
+.cooling-unit.enhanced-3d {
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.rack-structure,
+.cooling-structure {
+  backface-visibility: hidden;
+}
+
+/* Loading states */
+.server-rack.enhanced-3d.loading {
+  animation: loadingShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes loadingShimmer {
+  0% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0.5;
+  }
+}
+
+.cooling-unit.enhanced-3d.loading {
+  animation: loadingShimmer 1.5s ease-in-out infinite reverse;
+}
